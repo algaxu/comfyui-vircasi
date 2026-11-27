@@ -64,7 +64,9 @@ class VircasiError(RuntimeError):
 def _key(api_key: str) -> str:
     k = (api_key or os.environ.get("VIRCASI_API_KEY", "")).strip()
     if not k:
-        raise VircasiError("Vircasi: set an API key (node input or VIRCASI_API_KEY). Make one at https://vircasi.com/studio/account")
+        raise VircasiError("Vircasi: no API key. Sign up free at https://vircasi.com (new accounts get $3 of credits; "
+                           "sculpting is always free), make a key at https://vircasi.com/studio/api-keys, then paste it "
+                           "into a character node or start ComfyUI with VIRCASI_API_KEY set.")
     return k
 
 
@@ -72,7 +74,7 @@ def _req(base: str, key: str, method: str, path: str, body: dict | None = None) 
     data = json.dumps(body).encode() if body is not None else None
     r = urllib.request.Request(base.rstrip("/") + path, data=data, method=method,
                                headers={"Authorization": f"Bearer {key}", "content-type": "application/json",
-                                        "user-agent": "comfyui-vircasi/1.0"})
+                                        "user-agent": "comfyui-vircasi/1.1"})
     try:
         with urllib.request.urlopen(r, timeout=120) as resp:
             return json.loads(resp.read())
@@ -81,7 +83,18 @@ def _req(base: str, key: str, method: str, path: str, body: dict | None = None) 
             d = json.loads(e.read()).get("detail")
         except Exception:
             d = e.reason
-        msg = d.get("message") or d.get("error") if isinstance(d, dict) else d
+        err = d.get("error") if isinstance(d, dict) else None
+        if err == "not_enough_credits":
+            raise VircasiError(f"Vircasi: out of credits (this needs ${d.get('needed_usd')}, you have "
+                               f"${d.get('balance_usd')}). Top up at https://vircasi.com/studio/account. "
+                               "Sculpting and 3D renders stay free.")
+        if err == "daily_cap_reached":
+            raise VircasiError(f"Vircasi: this key's daily spending cap (${d.get('daily_cap_usd')}) is reached. Try again "
+                               "tomorrow, or make a key with a higher cap at https://vircasi.com/studio/api-keys")
+        if e.code == 401:
+            raise VircasiError("Vircasi: the API key was not accepted (revoked or mistyped). Make a new one at "
+                               "https://vircasi.com/studio/api-keys")
+        msg = d.get("message") or err if isinstance(d, dict) else d
         raise VircasiError(f"Vircasi API {e.code}: {msg}")
 
 
@@ -98,7 +111,7 @@ def _wait(base: str, key: str, job: dict, timeout: float = 420) -> dict:
 
 
 def _image(url: str) -> torch.Tensor:
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "comfyui-vircasi/1.0"}), timeout=60) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "comfyui-vircasi/1.1"}), timeout=60) as r:
         im = Image.open(io.BytesIO(r.read())).convert("RGB")
     return torch.from_numpy(np.asarray(im, dtype=np.float32) / 255.0)[None]
 

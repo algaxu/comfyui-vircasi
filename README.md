@@ -24,7 +24,10 @@ into `ComfyUI/custom_nodes/comfyui-vircasi`. Restart ComfyUI. No extra Python pa
 3. Paste the key into a character node's `api_key`, or start ComfyUI with `VIRCASI_API_KEY=vk_live_...` so shared
    workflows never contain it.
 
-Sculpting and 3D renders are free. Every delivered image is $0.05 from your credits; failed images are refunded.
+New accounts get **$3 of free credits** (no card needed). Sculpting and 3D renders are always free; every delivered
+image is $0.05 from your credits, and failed images are refunded.
+
+See it in action: https://vircasi.com/comfyui
 
 ## A typical graph
 
