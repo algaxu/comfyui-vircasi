@@ -1,0 +1,18 @@
+[project]
+name = "vircasi"
+description = "Tune a character precisely inside ComfyUI: a 3D head you shape with sliders, expressions or plain words (free, instant renders), then realistic photos at 0/45/90 degrees and full-body looks as IMAGE batches. Uses the Vircasi API (prepaid credits)."
+version = "1.1.0"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+classifiers = ["Operating System :: OS Independent"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/algaxu/comfyui-vircasi"
+Documentation = "https://vircasi.com/developers"
+"Bug Tracker" = "https://github.com/algaxu/comfyui-vircasi/issues"
+
+[tool.comfy]
+PublisherId = "vircasi"
+DisplayName = "Vircasi: character tuning"
+Icon = "https://vircasi.com/icon.svg"

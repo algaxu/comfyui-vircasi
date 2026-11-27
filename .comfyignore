@@ -1,0 +1,3 @@
+.github/
+examples/*.png
+__pycache__/

@@ -1,0 +1,339 @@
+{
+ "hairstyles": [
+  {
+   "id": "pixie",
+   "gender": "female",
+   "label": "Pixie"
+  },
+  {
+   "id": "short_bob",
+   "gender": "female",
+   "label": "Short bob"
+  },
+  {
+   "id": "chin_bob",
+   "gender": "female",
+   "label": "Chin-length bob"
+  },
+  {
+   "id": "shoulder_straight",
+   "gender": "female",
+   "label": "Shoulder-length"
+  },
+  {
+   "id": "long_straight",
+   "gender": "female",
+   "label": "Long straight"
+  },
+  {
+   "id": "long_wavy",
+   "gender": "female",
+   "label": "Long wavy"
+  },
+  {
+   "id": "low_ponytail",
+   "gender": "female",
+   "label": "Low ponytail"
+  },
+  {
+   "id": "high_ponytail",
+   "gender": "female",
+   "label": "High ponytail"
+  },
+  {
+   "id": "bun",
+   "gender": "female",
+   "label": "Bun"
+  },
+  {
+   "id": "side_braid",
+   "gender": "female",
+   "label": "Side braid"
+  },
+  {
+   "id": "buzz",
+   "gender": "male",
+   "label": "Buzz cut"
+  },
+  {
+   "id": "crew",
+   "gender": "male",
+   "label": "Crew cut"
+  },
+  {
+   "id": "side_part",
+   "gender": "male",
+   "label": "Short side part"
+  },
+  {
+   "id": "textured_crop",
+   "gender": "male",
+   "label": "Textured crop"
+  },
+  {
+   "id": "quiff",
+   "gender": "male",
+   "label": "Quiff"
+  },
+  {
+   "id": "swept_back",
+   "gender": "male",
+   "label": "Medium swept back"
+  },
+  {
+   "id": "long_tied",
+   "gender": "male",
+   "label": "Long tied back"
+  },
+  {
+   "id": "curly_short",
+   "gender": "male",
+   "label": "Short curly"
+  },
+  {
+   "id": "shaved",
+   "gender": "male",
+   "label": "Shaved head"
+  },
+  {
+   "id": "middle_part",
+   "gender": "male",
+   "label": "Middle part"
+  },
+  {
+   "id": "buzz_fade",
+   "gender": "male",
+   "label": "Buzz fade"
+  },
+  {
+   "id": "slick_back_fade",
+   "gender": "male",
+   "label": "Slick back"
+  },
+  {
+   "id": "wolf_cut",
+   "gender": "male",
+   "label": "Short wolf cut"
+  },
+  {
+   "id": "textured_spiky",
+   "gender": "male",
+   "label": "Textured spikes"
+  },
+  {
+   "id": "curly_medium",
+   "gender": "male",
+   "label": "Natural curls"
+  },
+  {
+   "id": "side_swept_back",
+   "gender": "male",
+   "label": "Side swept back"
+  },
+  {
+   "id": "french_crop",
+   "gender": "male",
+   "label": "French crop"
+  },
+  {
+   "id": "skin_fade_quiff",
+   "gender": "male",
+   "label": "Skin fade"
+  },
+  {
+   "id": "low_taper_fade",
+   "gender": "male",
+   "label": "Low taper fade"
+  },
+  {
+   "id": "modern_mullet",
+   "gender": "male",
+   "label": "Modern mullet"
+  },
+  {
+   "id": "pompadour",
+   "gender": "male",
+   "label": "Pompadour"
+  },
+  {
+   "id": "buzz_grown",
+   "gender": "male",
+   "label": "Grown-out buzz"
+  },
+  {
+   "id": "warrior_cut",
+   "gender": "male",
+   "label": "Warrior cut"
+  },
+  {
+   "id": "long_curly_perm",
+   "gender": "female",
+   "label": "Long curly perm"
+  },
+  {
+   "id": "bob_side_bangs",
+   "gender": "female",
+   "label": "Bob with side bangs"
+  },
+  {
+   "id": "layered_curtain_bangs",
+   "gender": "female",
+   "label": "Layered with curtain bangs"
+  },
+  {
+   "id": "wavy_lob",
+   "gender": "female",
+   "label": "Wavy lob"
+  },
+  {
+   "id": "bob_full_bangs",
+   "gender": "female",
+   "label": "Bob with full bangs"
+  },
+  {
+   "id": "long_layered_bangs",
+   "gender": "female",
+   "label": "Long layers with bangs"
+  },
+  {
+   "id": "bob_wavy_bangs",
+   "gender": "female",
+   "label": "Wavy bob with bangs"
+  },
+  {
+   "id": "long_waves_bangs",
+   "gender": "female",
+   "label": "Long waves with bangs"
+  },
+  {
+   "id": "medium_face_framing",
+   "gender": "female",
+   "label": "Medium face-framing layers"
+  },
+  {
+   "id": "layered_see_through_bangs",
+   "gender": "female",
+   "label": "Layers with see-through bangs"
+  },
+  {
+   "id": "shag_straight",
+   "gender": "female",
+   "label": "Straight shag"
+  },
+  {
+   "id": "shag_wavy",
+   "gender": "female",
+   "label": "Wavy shag"
+  },
+  {
+   "id": "shag_curly",
+   "gender": "female",
+   "label": "Curly shag"
+  },
+  {
+   "id": "short_shag",
+   "gender": "female",
+   "label": "Short shag"
+  },
+  {
+   "id": "medium_shag",
+   "gender": "female",
+   "label": "Medium shag"
+  },
+  {
+   "id": "long_shag",
+   "gender": "female",
+   "label": "Long shag"
+  },
+  {
+   "id": "blunt_bob",
+   "gender": "female",
+   "label": "Blunt bob"
+  },
+  {
+   "id": "a_line_bob",
+   "gender": "female",
+   "label": "A-line bob"
+  },
+  {
+   "id": "french_bob",
+   "gender": "female",
+   "label": "French bob"
+  },
+  {
+   "id": "layered_bob",
+   "gender": "female",
+   "label": "Layered bob"
+  },
+  {
+   "id": "wavy_bob",
+   "gender": "female",
+   "label": "Wavy bob"
+  },
+  {
+   "id": "textured_bob",
+   "gender": "female",
+   "label": "Textured bob"
+  },
+  {
+   "id": "stacked_bob",
+   "gender": "female",
+   "label": "Stacked bob"
+  },
+  {
+   "id": "inverted_bob",
+   "gender": "female",
+   "label": "Inverted bob"
+  },
+  {
+   "id": "lob",
+   "gender": "female",
+   "label": "Lob"
+  },
+  {
+   "id": "curly_bob",
+   "gender": "female",
+   "label": "Curly bob"
+  },
+  {
+   "id": "asymmetrical_bob",
+   "gender": "female",
+   "label": "Asymmetrical bob"
+  },
+  {
+   "id": "old_money_bob",
+   "gender": "female",
+   "label": "Old money bob"
+  }
+ ],
+ "hair_colors": [
+  {
+   "id": null,
+   "label": "Natural (not specified)"
+  },
+  {
+   "id": "black",
+   "label": "Black"
+  },
+  {
+   "id": "dark_brown",
+   "label": "Dark brown"
+  },
+  {
+   "id": "light_brown",
+   "label": "Light brown"
+  },
+  {
+   "id": "blonde",
+   "label": "Blonde"
+  },
+  {
+   "id": "auburn",
+   "label": "Auburn"
+  },
+  {
+   "id": "grey",
+   "label": "Grey"
+  }
+ ]
+}
