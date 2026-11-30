@@ -7,7 +7,7 @@ full-body looks in any role, as ordinary `IMAGE` batches for the rest of your wo
 | Node | What it does | Price |
 |---|---|---|
 | Library character | A character from a ready-made adult face (id from `GET /v1/faces`) | free |
-| Generate character | A new start face: gender, age, look, hairstyle, description (about a minute, 3D head included) | $0.10 |
+| Generate character | A new start face: gender, age, ethnicity, hairstyle (front and side picture of the chosen style), description (about a minute, 3D head included) | $0.10 |
 | Sculpt 3D head | Sliders (10 common ones as widgets, any others as JSON), an expression (smile, smirk, raised eyebrow, angry, wink...) with a strength, or the change in words; outputs renders at 0/45/90 | free |
 | Face photos | Realistic photos of the sculpted head at front, 45° and 90° | $0.15 |
 | Full-body look | A ready-made look id or a role in your words, at 3 angles | $0.15 |
@@ -16,6 +16,11 @@ full-body looks in any role, as ordinary `IMAGE` batches for the rest of your wo
 
 In ComfyUI-Manager search for **Vircasi** and install, or run `comfy node install vircasi`, or copy this folder
 into `ComfyUI/custom_nodes/comfyui-vircasi`. Restart ComfyUI. No extra Python packages are needed.
+
+## Try it without a key
+
+`Library character` and `Sculpt 3D head` work with no account and no key: leave `api_key` empty (a daily trial limit
+per network; describing changes in words, new faces, photos and looks need a key). Trial characters are kept for 2 days.
 
 ## Your key and credits
 

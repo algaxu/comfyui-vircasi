@@ -22,6 +22,19 @@ from PIL import Image
 # The API address: Vircasi's, unless VIRCASI_API_BASE is set (e.g. a test server); not a node input, so workflows
 # stay clean and shareable.
 DEFAULT_BASE = os.environ.get("VIRCASI_API_BASE", "https://vircasi.com/v1")
+
+
+def _version() -> str:
+    """This node's version (pyproject.toml), sent in the user agent so the site's log shows which version calls."""
+    try:
+        import re
+        txt = open(os.path.join(os.path.dirname(__file__), "pyproject.toml")).read()
+        return re.search(r'^version = "([^"]+)"', txt, re.M).group(1)
+    except Exception:
+        return "unknown"
+
+
+USER_AGENT = f"comfyui-vircasi/{_version()}"
 COMMON_SLIDERS = ["face_fullness", "face_vline", "jaw_width", "chin_projection", "cheekbone_projection", "cheekbone_height",
                   "nose_width", "nose_bridge_height", "eye_size", "upper_lip"]
 # Expressions for the Sculpt node (0..1 sliders, scaled by expression_strength). "Left"/"right" are the character's own.
@@ -53,6 +66,8 @@ LOOKS = ["east_asian", "south_asian", "black", "white", "latino", "middle_easter
 # Hairstyles and hair colours as dropdowns (from GET /v1/hairstyles, shipped with the nodes: hairstyles.json).
 _HS = json.loads(open(os.path.join(os.path.dirname(__file__), "hairstyles.json")).read())
 HAIRSTYLES = {f"{h['label']} ({h['gender']})": h["id"] for h in _HS["hairstyles"]}
+# Front and side card per dropdown label, shown under the dropdown by js/hairstyle_preview.js.
+HAIR_CARDS = {f"{h['label']} ({h['gender']})": h["cards"] for h in _HS["hairstyles"] if h.get("cards")}
 HAIR_COLORS = {(c["label"] if c["id"] else "Natural"): c["id"] for c in _HS["hair_colors"]}
 CATEGORY = "Vircasi"
 
@@ -61,20 +76,25 @@ class VircasiError(RuntimeError):
     pass
 
 
-def _key(api_key: str) -> str:
+NEED_KEY = ("needs a free Vircasi account. Sign up at https://vircasi.com (new accounts get $3 of credits; sculpting "
+            "is always free), make a key at https://vircasi.com/studio/api-keys, then paste it into the character node "
+            "or start ComfyUI with VIRCASI_API_KEY set. Without a key you can try Library character + Sculpt 3D head.")
+
+
+def _key(api_key: str, what: str | None = None) -> str:
+    """The key from the node or VIRCASI_API_KEY. Empty is the free trial (library faces and sculpting, per IP) unless
+    `what` names a step that needs an account."""
     k = (api_key or os.environ.get("VIRCASI_API_KEY", "")).strip()
-    if not k:
-        raise VircasiError("Vircasi: no API key. Sign up free at https://vircasi.com (new accounts get $3 of credits; "
-                           "sculpting is always free), make a key at https://vircasi.com/studio/api-keys, then paste it "
-                           "into a character node or start ComfyUI with VIRCASI_API_KEY set.")
+    if not k and what:
+        raise VircasiError(f"Vircasi: {what} {NEED_KEY}")
     return k
 
 
 def _req(base: str, key: str, method: str, path: str, body: dict | None = None) -> dict:
     data = json.dumps(body).encode() if body is not None else None
     r = urllib.request.Request(base.rstrip("/") + path, data=data, method=method,
-                               headers={"Authorization": f"Bearer {key}", "content-type": "application/json",
-                                        "user-agent": "comfyui-vircasi/1.1"})
+                               headers={**({"Authorization": f"Bearer {key}"} if key else {}),
+                                        "content-type": "application/json", "user-agent": USER_AGENT})
     try:
         with urllib.request.urlopen(r, timeout=120) as resp:
             return json.loads(resp.read())
@@ -91,6 +111,10 @@ def _req(base: str, key: str, method: str, path: str, body: dict | None = None) 
         if err == "daily_cap_reached":
             raise VircasiError(f"Vircasi: this key's daily spending cap (${d.get('daily_cap_usd')}) is reached. Try again "
                                "tomorrow, or make a key with a higher cap at https://vircasi.com/studio/api-keys")
+        if err == "trial_needs_key":
+            raise VircasiError(f"Vircasi: {d.get('message')}")
+        if err == "rate_limited":
+            raise VircasiError(f"Vircasi: {d.get('message')}")
         if e.code == 401:
             raise VircasiError("Vircasi: the API key was not accepted (revoked or mistyped). Make a new one at "
                                "https://vircasi.com/studio/api-keys")
@@ -111,7 +135,7 @@ def _wait(base: str, key: str, job: dict, timeout: float = 420) -> dict:
 
 
 def _image(url: str) -> torch.Tensor:
-    with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "comfyui-vircasi/1.1"}), timeout=60) as r:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": USER_AGENT}), timeout=60) as r:
         im = Image.open(io.BytesIO(r.read())).convert("RGB")
     return torch.from_numpy(np.asarray(im, dtype=np.float32) / 255.0)[None]
 
@@ -125,18 +149,23 @@ def _batch(urls: dict, order=("front", "45", "90")) -> torch.Tensor:
         i.permute(0, 3, 1, 2), size=(h, w), mode="bilinear").permute(0, 2, 3, 1) for i in imgs])
 
 
-def _conn(character: dict) -> tuple[str, str, str]:
+def _conn(character: dict, what: str | None = None) -> tuple[str, str, str]:
+    """base, key, id of a character; `what` names a paid step, which a trial character (made without a key) cannot use."""
+    if what and not character.get("key"):
+        raise VircasiError(f"Vircasi: {what} {NEED_KEY} (A trial character cannot be used: with your key in the character "
+                           "node it is made again under your account.)")
     return character["base"], character["key"], character["id"]
 
 
-_KEY = ("STRING", {"default": "", "tooltip": "Vircasi API key (vk_live_...); empty = VIRCASI_API_KEY"})
+_KEY = ("STRING", {"default": "", "tooltip": "Vircasi API key (vk_live_...); empty = VIRCASI_API_KEY, or the free trial "
+                                            "(library faces and sculpting) if that is unset too"})
 
 
 class VircasiLibraryCharacter:
-    """A character from a library face (free; its 3D head is ready)."""
+    """A character from a library face (free, works without a key as a trial; its 3D head is ready)."""
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"face_id": ("STRING", {"default": "", "tooltip": "a library face id (GET /v1/faces), e.g. gal_0118b203fb"})},
+        return {"required": {"face_id": ("STRING", {"default": "", "tooltip": "a library face id (GET /v1/faces), e.g. gal_0118b203fb; empty = the first library face"})},
                 "optional": {"api_key": _KEY}}
     RETURN_TYPES = ("VIRCASI_CHARACTER", "IMAGE")
     RETURN_NAMES = ("character", "start_face")
@@ -146,7 +175,8 @@ class VircasiLibraryCharacter:
     def run(self, face_id, api_key=""):
         base_url = DEFAULT_BASE
         key = _key(api_key)
-        ch = _req(base_url, key, "POST", "/characters", {"face_id": face_id.strip()})["character"]
+        face_id = face_id.strip() or _req(base_url, key, "GET", "/faces?limit=1")["faces"][0]["id"]
+        ch = _req(base_url, key, "POST", "/characters", {"face_id": face_id})["character"]
         return ({"base": base_url, "key": key, "id": ch["id"]}, _image(ch["start_photos"]["face_front"]))
 
 
@@ -155,7 +185,9 @@ class VircasiGenerateCharacter:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"gender": (["female", "male"],), "age": ("INT", {"default": 25, "min": 18, "max": 90}),
-                             "look": (LOOKS,), "hairstyle": (["Any"] + list(HAIRSTYLES), {"tooltip": "the hairstyle of the start face"}),
+                             "look": (LOOKS, {"tooltip": "ethnicity of the start face"}),
+                             "hairstyle": (["Any"] + list(HAIRSTYLES), {"tooltip": "the hairstyle of the start face",
+                                                                         "vircasi_cards": HAIR_CARDS}),
                              "hair_color": (list(HAIR_COLORS), {"tooltip": "the hair colour of the start face"}),
                              "description": ("STRING", {"default": "", "multiline": True})},
                 "optional": {"api_key": _KEY}}
@@ -166,7 +198,7 @@ class VircasiGenerateCharacter:
 
     def run(self, gender, age, look, hairstyle, hair_color, description, api_key=""):
         base_url = DEFAULT_BASE
-        key = _key(api_key)
+        key = _key(api_key, "Generate character")
         hs = HAIRSTYLES.get(hairstyle, hairstyle if hairstyle not in ("Any", "") else None)
         hc = HAIR_COLORS.get(hair_color)
         gen = {"gender": gender, "age": age, "look": look, "description": description,
@@ -196,6 +228,9 @@ class VircasiSculpt:
     def run(self, character, more_sliders_json="{}", text="", angles="front, 45, 90", expression="None",
             expression_strength=0.6, **values):
         base, key, cid = _conn(character)
+        if text.strip() and not key:
+            raise VircasiError(f"Vircasi: describing the change in words {NEED_KEY} (The sliders and expressions work "
+                               "without a key.)")
         sliders = {n: float(values[n]) for n in COMMON_SLIDERS if n in values}
         sliders.update({k: round(v * float(expression_strength), 3) for k, v in EXPRESSIONS.get(expression, {}).items()})
         try:
@@ -222,7 +257,7 @@ class VircasiFacePhotos:
     CATEGORY = CATEGORY
 
     def run(self, character, glasses, sculpted=None):
-        base, key, cid = _conn(character)
+        base, key, cid = _conn(character, "Face photos")
         res = _wait(base, key, _req(base, key, "POST", f"/characters/{cid}/photos", {"glasses": glasses})["job"])
         b = _batch(res["photos"])
         return (b, b[0:1], b[1:2] if len(b) > 1 else b[0:1], b[2:3] if len(b) > 2 else b[0:1])
@@ -243,7 +278,7 @@ class VircasiLook:
     CATEGORY = CATEGORY
 
     def run(self, character, body_type, role, look_id, face_photos=None):
-        base, key, cid = _conn(character)
+        base, key, cid = _conn(character, "Full-body look")
         body = {"body_type": body_type.strip(), **({"look_id": look_id.strip()} if look_id.strip() else {"role": role.strip()})}
         res = _wait(base, key, _req(base, key, "POST", f"/characters/{cid}/looks", body)["job"])
         return (_batch(res["look"]["photos"]), res["look"].get("title") or "")
