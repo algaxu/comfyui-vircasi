@@ -190,18 +190,21 @@ class VircasiGenerateCharacter:
                                                                          "vircasi_cards": HAIR_CARDS}),
                              "hair_color": (list(HAIR_COLORS), {"tooltip": "the hair colour of the start face"}),
                              "description": ("STRING", {"default": "", "multiline": True})},
-                "optional": {"api_key": _KEY}}
+                "optional": {"api_key": _KEY,
+                             "eyelids": (["double", "single (monolid)"], {"tooltip": "double eyelids (default) or single (monolid)"}),
+                             "chin": (["single", "double"], {"tooltip": "a single chin (default) or a soft double chin"})}}
     RETURN_TYPES = ("VIRCASI_CHARACTER", "IMAGE")
     RETURN_NAMES = ("character", "start_face")
     FUNCTION = "run"
     CATEGORY = CATEGORY
 
-    def run(self, gender, age, look, hairstyle, hair_color, description, api_key=""):
+    def run(self, gender, age, look, hairstyle, hair_color, description, api_key="", eyelids="double", chin="single"):
         base_url = DEFAULT_BASE
         key = _key(api_key, "Generate character")
         hs = HAIRSTYLES.get(hairstyle, hairstyle if hairstyle not in ("Any", "") else None)
         hc = HAIR_COLORS.get(hair_color)
         gen = {"gender": gender, "age": age, "look": look, "description": description,
+               "eyelids": "single" if eyelids.startswith("single") else "double", "chin": chin,
                **({"hairstyle": hs} if hs else {}), **({"hair_color": hc} if hc else {})}
         res = _wait(base_url, key, _req(base_url, key, "POST", "/characters", {"generate": gen})["job"])
         ch = res["character"]
