@@ -253,15 +253,18 @@ class VircasiFacePhotos:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"character": ("VIRCASI_CHARACTER",), "glasses": (["none", "thin_metal", "black_rect", "round"],)},
-                "optional": {"sculpted": ("IMAGE", {"tooltip": "connect Sculpt's renders so this runs after it"})}}
+                "optional": {"sculpted": ("IMAGE", {"tooltip": "connect Sculpt's renders so this runs after it"}),
+                             "smile": (["none", "smile (lips closed)", "laugh (teeth)"],
+                                       {"tooltip": "the expression in the photos; full-body looks keep it"})}}
     RETURN_TYPES = ("IMAGE", "IMAGE", "IMAGE", "IMAGE")
     RETURN_NAMES = ("photos", "front", "45", "90")
     FUNCTION = "run"
     CATEGORY = CATEGORY
 
-    def run(self, character, glasses, sculpted=None):
+    def run(self, character, glasses, sculpted=None, smile="none"):
         base, key, cid = _conn(character, "Face photos")
-        res = _wait(base, key, _req(base, key, "POST", f"/characters/{cid}/photos", {"glasses": glasses})["job"])
+        body = {"glasses": glasses, "smile": smile.split(" ")[0]}
+        res = _wait(base, key, _req(base, key, "POST", f"/characters/{cid}/photos", body)["job"])
         b = _batch(res["photos"])
         return (b, b[0:1], b[1:2] if len(b) > 1 else b[0:1], b[2:3] if len(b) > 2 else b[0:1])
 
