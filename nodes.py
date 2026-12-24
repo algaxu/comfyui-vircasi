@@ -1,7 +1,7 @@
 """Vircasi nodes for ComfyUI: tune a character precisely (sliders or words, a live 3D head) and get it as IMAGE batches.
 
-Every node talks to the Vircasi API (https://vircasi.com/developers). Give your key in the node, or set the
-VIRCASI_API_KEY environment variable before starting ComfyUI. Sculpting is free; every generated image is $0.05 (a start
+Every node talks only to the Vircasi API at https://vircasi.com/v1 (https://vircasi.com/developers): the address is
+fixed, and images are downloaded only from https://vircasi.com/. Give your key in the node. Sculpting is free; every generated image is $0.05 (a start
 face $0.10, face photos or a look $0.15), charged to your Vircasi credits when it is made. ComfyUI only runs a node again when its inputs
 change, so re-queuing a workflow does not pay twice for the same images.
 """
@@ -19,9 +19,9 @@ import numpy as np
 import torch
 from PIL import Image
 
-# The API address: Vircasi's, unless VIRCASI_API_BASE is set (e.g. a test server); not a node input, so workflows
-# stay clean and shareable.
-DEFAULT_BASE = os.environ.get("VIRCASI_API_BASE", "https://vircasi.com/v1")
+# The only addresses the nodes call (fixed: no environment override, no node input; Comfy Registry policy, 2026-12-24).
+API_BASE = "https://vircasi.com/v1"
+SITE = "https://vircasi.com/"
 
 
 def _version() -> str:
@@ -83,14 +83,14 @@ class VircasiError(RuntimeError):
 
 
 NEED_KEY = ("needs a free Vircasi account. Sign up at https://vircasi.com (new accounts get $3 of credits; sculpting "
-            "is always free), make a key at https://vircasi.com/studio/api-keys, then paste it into the character node "
-            "or start ComfyUI with VIRCASI_API_KEY set. Without a key you can try Library character + Sculpt 3D head.")
+            "is always free), make a key at https://vircasi.com/studio/api-keys, then paste it into the character node's "
+            "api_key. Without a key you can try Library character + Sculpt 3D head.")
 
 
 def _key(api_key: str, what: str | None = None) -> str:
-    """The key from the node or VIRCASI_API_KEY. Empty is the free trial (library faces and sculpting, per IP) unless
-    `what` names a step that needs an account."""
-    k = (api_key or os.environ.get("VIRCASI_API_KEY", "")).strip()
+    """The key from the node. Empty is the free trial (library faces and sculpting, per IP) unless `what` names a step
+    that needs an account."""
+    k = (api_key or "").strip()
     if not k and what:
         raise VircasiError(f"Vircasi: {what} {NEED_KEY}")
     return k
@@ -98,7 +98,9 @@ def _key(api_key: str, what: str | None = None) -> str:
 
 def _req(base: str, key: str, method: str, path: str, body: dict | None = None) -> dict:
     data = json.dumps(body).encode() if body is not None else None
-    r = urllib.request.Request(base.rstrip("/") + path, data=data, method=method,
+    if not path.startswith("/") or ".." in path:
+        raise VircasiError(f"Vircasi: bad API path {path!r}")
+    r = urllib.request.Request(API_BASE + path, data=data, method=method,
                                headers={**({"Authorization": f"Bearer {key}"} if key else {}),
                                         "content-type": "application/json", "user-agent": USER_AGENT})
     try:
@@ -141,6 +143,8 @@ def _wait(base: str, key: str, job: dict, timeout: float = 420) -> dict:
 
 
 def _image(url: str) -> torch.Tensor:
+    if not url.startswith(SITE):
+        raise VircasiError("Vircasi: the API returned an image link outside vircasi.com; not downloaded")
     with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": USER_AGENT}), timeout=60) as r:
         im = Image.open(io.BytesIO(r.read())).convert("RGB")
     return torch.from_numpy(np.asarray(im, dtype=np.float32) / 255.0)[None]
@@ -160,11 +164,11 @@ def _conn(character: dict, what: str | None = None) -> tuple[str, str, str]:
     if what and not character.get("key"):
         raise VircasiError(f"Vircasi: {what} {NEED_KEY} (A trial character cannot be used: with your key in the character "
                            "node it is made again under your account.)")
-    return character["base"], character["key"], character["id"]
+    return API_BASE, character["key"], character["id"]
 
 
-_KEY = ("STRING", {"default": "", "tooltip": "Vircasi API key (vk_live_...); empty = VIRCASI_API_KEY, or the free trial "
-                                            "(library faces and sculpting) if that is unset too"})
+_KEY = ("STRING", {"default": "", "tooltip": "Vircasi API key (vk_live_...); empty = the free trial (library faces "
+                                            "and sculpting). Saved in the workflow: clear it before sharing one"})
 
 
 class VircasiLibraryCharacter:
@@ -179,7 +183,7 @@ class VircasiLibraryCharacter:
     CATEGORY = CATEGORY
 
     def run(self, face_id, api_key=""):
-        base_url = DEFAULT_BASE
+        base_url = API_BASE
         key = _key(api_key)
         face_id = face_id.strip() or _req(base_url, key, "GET", "/faces?limit=1")["faces"][0]["id"]
         ch = _req(base_url, key, "POST", "/characters", {"face_id": face_id})["character"]
@@ -205,7 +209,7 @@ class VircasiGenerateCharacter:
     CATEGORY = CATEGORY
 
     def run(self, gender, age, look, hairstyle, hair_color, description, api_key="", eyelids="double", chin="single"):
-        base_url = DEFAULT_BASE
+        base_url = API_BASE
         key = _key(api_key, "Generate character")
         hs = HAIRSTYLES.get(hairstyle, hairstyle if hairstyle not in ("Any", "") else None)
         hc = HAIR_COLORS.get(hair_color)

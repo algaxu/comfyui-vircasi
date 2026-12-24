@@ -26,8 +26,11 @@ per network; describing changes in words, new faces, photos and looks need a key
 
 1. Sign in at [vircasi.com](https://vircasi.com) and open [API keys](https://vircasi.com/studio/api-keys) to make a key.
 2. Top up credits on your [account page](https://vircasi.com/studio/account) (card payment by Stripe).
-3. Paste the key into a character node's `api_key`, or start ComfyUI with `VIRCASI_API_KEY=vk_live_...` so shared
-   workflows never contain it.
+3. Paste the key into a character node's `api_key` (the other nodes take it from there). ComfyUI saves it in the
+   workflow, so clear it before you share one.
+
+The nodes call only `https://vircasi.com/v1` (a fixed address) and download images only from `https://vircasi.com/`;
+they read no environment variables and no files outside their own folder.
 
 New accounts get **$3 of free credits** (no card needed). Sculpting and 3D renders are always free; every delivered
 image is $0.05 from your credits, and failed images are refunded.
