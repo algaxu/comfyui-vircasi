@@ -37,13 +37,19 @@ def _version() -> str:
 USER_AGENT = f"comfyui-vircasi/{_version()}"
 COMMON_SLIDERS = ["face_fullness", "face_vline", "jaw_width", "chin_projection", "cheekbone_projection", "cheekbone_height",
                   "nose_width", "nose_bridge_height", "eye_size", "upper_lip"]
-# Expressions for the Sculpt node (0..1 sliders, scaled by expression_strength). "Left"/"right" are the character's own.
+# Expressions for the Sculpt node (slider values, scaled by expression_strength). "Left"/"right" are the character's own.
+# Smiles use the 3D smile (sliders smile / smile_eyes / smile_lines, the studio's Smile presets; teeth show when smile is
+# above about 0.6). Option names of 1.2 are kept so saved workflows still load.
 EXPRESSIONS = {
     "None": {},
-    "Smile (lips closed)": {"expr_happy_closed": 1.0},
-    "Wide smile (lips closed)": {"expr_smile_wide_closed": 1.0},
-    "Genuine smile (smiling eyes)": {"expr_happy_closed": 1.0, "expr_lower_lid_raise": 0.5},
-    "Shy smile": {"expr_happy_closed": 0.6, "expr_lower_lid_raise": 0.4},
+    "Smile (lips closed)": {"smile": 0.5},
+    "Wide smile (lips closed)": {"smile": 0.6, "smile_lines": 0.2},
+    "Genuine smile (smiling eyes)": {"smile": 0.5, "smile_eyes": 0.6},
+    "Polite smile": {"smile": 0.5, "smile_eyes": -1.0},
+    "Tight-lipped smile": {"smile": 0.35, "smile_eyes": -0.2, "expr_lip_press": 0.5},
+    "Shy smile": {"smile": 0.3, "smile_eyes": 0.2, "expr_brow_inner_raise": 0.3, "expr_lower_lid_raise": 0.2},
+    "Laugh (teeth)": {"smile": 1.0},
+    "Big laugh (teeth, smiling eyes)": {"smile": 1.0, "smile_eyes": 0.6, "smile_lines": 0.4},
     "Smirk (left corner up)": {"expr_smile_left": 1.0},
     "Smirk (right corner up)": {"expr_smile_right": 1.0},
     "Raised left eyebrow": {"expr_brow_raise_left": 1.0},
@@ -57,8 +63,8 @@ EXPRESSIONS = {
     "Pout (pucker)": {"expr_pucker": 1.0},
     "Wink (left eye)": {"expr_wink_left": 1.0},
     "Wink (right eye)": {"expr_wink_right": 1.0},
-    "Happy (mouth open)": {"expr_happy": 1.0},
-    "Wide smile (mouth open)": {"expr_smile_wide": 1.0},
+    "Happy (mouth open)": {"smile": 1.0},
+    "Wide smile (mouth open)": {"smile": 1.0, "smile_lines": 0.4},
     "Mouth to the left": {"expr_mouth_left": 1.0},
     "Mouth to the right": {"expr_mouth_right": 1.0},
 }
@@ -213,14 +219,14 @@ class VircasiGenerateCharacter:
 
 class VircasiSculpt:
     """Shape the 3D head (free): the common sliders here, an expression, any others as JSON, or the change in words.
-    Returns renders. Open-mouth expressions show no teeth on the 3D head."""
+    Returns renders. Smiles are the 3D smile: teeth show on the head when it is strong (strength about 0.6 and up on a laugh)."""
     @classmethod
     def INPUT_TYPES(cls):
         sliders = {n: ("FLOAT", {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.05}) for n in COMMON_SLIDERS}
         return {"required": {"character": ("VIRCASI_CHARACTER",), **sliders},
                 "optional": {"more_sliders_json": ("STRING", {"default": "{}", "multiline": True, "tooltip": "other sliders, e.g. {\"brow_height\": 0.5}"}),
                              "expression": (list(EXPRESSIONS), {"default": "None", "tooltip": "a facial expression on the 3D head"}),
-                             "expression_strength": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 1.0, "step": 0.05, "tooltip": "0.3 slight, 0.6 clear, 1.0 strong"}),
+                             "expression_strength": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 1.0, "step": 0.05, "tooltip": "scales the expression: 0.3 slight, 0.6 clear, 1.0 the full preset"}),
                              "text": ("STRING", {"default": "", "multiline": True, "tooltip": "or describe the change in words, e.g. 'a soft smile and fuller lips'"}),
                              "angles": (["front, 45, 90", "front, 45", "front"],)}}
     RETURN_TYPES = ("VIRCASI_CHARACTER", "IMAGE", "STRING")

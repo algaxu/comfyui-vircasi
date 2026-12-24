@@ -45,8 +45,9 @@ Connect Sculpt's `renders` into Face photos' optional `sculpted` input (and Face
 run in that order. Tip: mute Face photos while you tune (Ctrl+M), so only the free 3D head runs; unmute it when the
 face is right. ComfyUI only runs a node again when its inputs change, so re-queuing does not pay twice.
 
-The 3D head has no teeth or mouth inside, so for smiles pick the lips-closed versions; open-mouth expressions show
-only parted lips on it.
+Smiles are the 3D smile, the same as the studio's Smile presets (smile, polite, tight-lipped, shy, laugh, big laugh):
+a laugh shows teeth on the 3D head, and `expression_strength` scales it (1.0 = the full preset). You can also set the
+`smile`, `smile_eyes` and `smile_lines` sliders through `more_sliders_json`.
 
 Fictional adults only; the [content policy](https://vircasi.com/content-policy) applies. API reference:
 https://vircasi.com/developers
